@@ -1,0 +1,20 @@
+{
+ "bootstrap": "percentile over seeds",
+ "draws": 10000,
+ "bootstrap_seed": 20261222,
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "sign_flip_test": "exact, two-sided",
+ "collision_interval": "Garwood exact Poisson",
+ "multiple_comparison_correction": null
+}

@@ -1,0 +1,23 @@
+<routes>
+  <vType id="car" accel="2.6" decel="4.5" emergencyDecel="9.0" sigma="0.3"
+         length="4.5" width="1.8" minGap="2.5"
+         speedFactor="normc(1,0.08,0.85,1.15)" color="200,200,200"/>
+  <!-- minor-road drivers brake earlier / more gently when they have to yield -->
+  <vType id="minor" accel="2.6" decel="2.5" emergencyDecel="9.0" sigma="0.3"
+         length="4.5" width="1.8" minGap="2.5"
+         speedFactor="normc(1,0.08,0.85,1.15)" color="120,200,255"/>
+  <!-- injected critical-encounter vehicles: exact speed, no dawdling.
+       The violator ignores the 20 km/h blind-junction zone (speedFactor) and keeps 40 km/h. -->
+  <vType id="crit_main" accel="2.6" decel="4.5" emergencyDecel="9.0" sigma="0"
+         length="4.5" width="1.8" minGap="2.5" speedFactor="1" color="230,230,230"/>
+  <vType id="crit_viol" accel="2.6" decel="4.5" emergencyDecel="9.0" sigma="0"
+         length="4.5" width="1.8" minGap="2.5" speedFactor="1.998" maxSpeed="11.11" color="255,0,255"/>
+  <route id="WE" edges="W2C C2E"/>
+  <route id="EW" edges="E2C C2W"/>
+  <route id="NS" edges="N2Nm N2C C2S"/>
+  <route id="SN" edges="S2Sm S2C C2N"/>
+  <flow id="we" route="WE" type="car" begin="0" end="3600" probability="0.1111" departSpeed="max" color="230,230,230"/>
+  <flow id="ew" route="EW" type="car" begin="0" end="3600" probability="0.1111" departSpeed="max" color="230,230,230"/>
+  <flow id="ns" route="NS" type="minor" begin="0" end="3600" probability="0.0417" departSpeed="max" color="120,200,255"/>
+  <flow id="sn" route="SN" type="minor" begin="0" end="3600" probability="0.0417" departSpeed="max" color="120,200,255"/>
+</routes>

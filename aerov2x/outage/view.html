@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroV2X-Sim: camera outage at junction B</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e8f1f5;background:#0a121b;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1360px,96%);margin:0 auto;padding:24px 12px}
+header,.row,.ctl,.label{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #2a3848}header strong{letter-spacing:1px;font-size:19px}
+b,.mint{color:#57ebc2}small,.label{font:600 11px/1.5 monospace;letter-spacing:1.2px;text-transform:uppercase;color:#9eb4c9}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.2;margin:22px 0 7px;letter-spacing:-.7px}p{margin:0;color:#a6bacd;font-size:14px}
+.grid{display:grid;grid-template-columns:2.2fr 1fr;gap:18px;margin:20px 0 14px}
+section,aside{background:#101f2d;border:1px solid #293d4d;border-radius:16px;overflow:hidden}
+aside{padding:21px}section .row{padding:14px 18px}.ctl{padding:12px 18px;gap:8px;justify-content:flex-start}
+canvas{display:block;width:100%;height:auto;background:#0e1b28}
+button,select{cursor:pointer;background:#192f40;color:#ecf6ff;border:1px solid #375064;border-radius:7px;padding:8px 11px;font-size:13px;font-weight:600}
+button:hover,select:hover{border-color:#57ebc2}#play{background:#57ebc2;color:#0b2523;min-width:70px}input{flex:1;min-width:90px;accent-color:#57ebc2}
+#clock{font:15px monospace}#status{color:#ffb878;font-size:13px;font-weight:600}
+.metric{font-size:40px;font-weight:650;line-height:1.25;color:#57ebc2;letter-spacing:-1.3px}
+#caption{font-size:13px;color:#c0d0df;margin:2px 0 15px}
+.bar{width:100%;background:transparent;padding:7px 10px 10px;margin:2px 0;border:1px solid transparent;text-align:left}
+.bar.selected{background:#162e3e;border-color:#487b84}.line{background:#293e50;height:7px;border-radius:6px;margin-top:8px}.line i{display:block;background:#7b9fbb;border-radius:6px;height:7px}.selected i{background:#57ebc2}
+.rule{margin:15px 0;border-top:1px solid #324354}
+aside p{font-size:13px}#legend{font-size:12px;color:#b8cddd;padding:8px 18px;display:flex;flex-wrap:wrap;gap:14px}
+#legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:5px}
+details{padding:11px 0;color:#adc2d4;font-size:13px}summary{cursor:pointer;color:#d4e6f4}
+@media(max-width:900px){.grid{grid-template-columns:1fr}main{padding:12px 2px}}
+</style>
+<main>
+<header><strong><b>◈</b> AeroV2X-Sim</strong><small>Recorded SUMO + TraCI simulation, seed 1</small></header>
+<h1>When a roadside camera goes offline</h1>
+<p id="intro"></p>
+<div class="grid">
+<section>
+<div class="row"><small>Ground view · seed 01</small><span id="status"></span><select id="policy" aria-label="Strategy"></select></div>
+<canvas id="map" width="1600" height="800" aria-label="Two SUMO junctions, a drone footprint, and the UAV altitude profile"></canvas>
+<div id="legend"><span style="--c:#57ebc2">Reported at B</span><span style="--c:#ff996c">Missed at B</span><span style="--c:#8197ac">Other traffic</span><span style="--c:#64bdff">UAV footprint</span></div>
+<div class="ctl"><button id="play">Play</button><span id="clock"></span><input id="tick" type="range" min="0" max="899" aria-label="Simulation time"><select id="rate" aria-label="Playback speed"><option value="1">1×</option><option selected value="4">4×</option><option value="10">10×</option></select></div>
+<div class="ctl" style="padding-top:0"><small>Jump to</small><button data-j="fail">Failure</button><button data-j="arrival">Arrival</button><button data-j="mid">Mid-outage</button><button data-j="repair">Repair</button></div>
+</section>
+<aside>
+<div class="label">Coverage at junction B</div>
+<div class="metric" id="metric"></div><div id="caption"></div>
+<div class="label" id="runs"></div>
+<div id="bars"></div>
+<div class="rule"></div>
+<p id="note"></p>
+<div class="rule"></div><small>One frame · seed 01</small>
+<div class="row"><strong id="live"></strong><span id="height" class="mint"></span></div>
+</aside>
+</div>
+<details open><summary>How to read these results</summary>
+Coverage is the share of vehicle-time samples inside 35 m of B with a matching report no older than 0.6 s. It is not the share of vehicles seen. Each seed has equal weight. The first two cases are bounds by definition. The result depends on where the drone is when the camera fails, and the model has no loss of image detail with height, so 55 m is not an optimal altitude. Time that junction A loses while the drone holds above B is not counted. The patrol and hold cases use a geometric camera with a 40° half-angle, 98% detection probability, 5% packet loss and 150 ms nominal delay. Blue shows the footprint at capture time. Delivery lags behind. The UAV follows an elevated SUMO lane with a scheduled stop. No free flight, image inference or radio stack is simulated.</details>
+</main>
+<script>
+const d=/*DATA*/;
+const $=s=>document.getElementById(s),c=$('map').getContext('2d'),mint='#57ebc2',orange='#ff996c',blue='#64bdff',grey='#8197ac';
+c.scale(2,2);
+let ix=Math.round((d.fail+d.repair)/2/d.dt)-1,k=4,playing=false,acc=0,prev=0;
+function line(x,y,a,b,color,w=1,dash=[]){c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash);c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke();c.setLineDash([])}
+function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function dot(x,y,r,fill,border){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();if(border){c.strokeStyle=border;c.lineWidth=1.5;c.stroke()}}
+function label(x,y,a,color='#b5cbdd',size=12){c.fillStyle=color;c.font='600 '+size+'px system-ui';c.fillText(a,x,y)}
+const X=x=>200+x*2,Y=y=>144-y*2;
+function draw(){
+ const t=(ix+1)*d.dt,off=t>=d.fail&&t<d.repair&&k!==0,u=k>=2?d.air[k-2][ix]:null;
+ $('tick').value=ix;$('clock').textContent=t.toFixed(1)+' s';$('status').textContent=off?'●  Camera B offline':'●  Camera B online';$('status').style.color=off?orange:mint;
+ const [n,m,seen]=d.scores[k][ix];$('live').textContent=n+' / '+m+' reported';$('height').textContent=u?'UAV  '+u[2].toFixed(1)+' m':'No UAV';
+ rect(0,0,800,400,'#0b1823');
+ for(let i=0;i<800;i+=20)line(i,0,i,288,'#122534');
+ for(let j=4;j<289;j+=20)line(0,j,800,j,'#122534');
+ for(let x of [200,600]){rect(x-14,0,28,288,'#293f52');line(x,0,x,288,'#81a1b8',1,[7,7])}
+ rect(0,130,800,28,'#293f52');line(0,144,800,144,'#81a1b8',1,[7,7])
+ for(let x of [200,600]){
+  rect(x-14,130,28,28,'#293f52')
+  for(let a of [-1,1]) for(let i=-11;i<13;i+=5){rect(x+i,141+22*a,2.4,6,'#7690a2');rect(x-3+22*a,144+i,6,2.4,'#7690a2')}
+ }
+ if(u){line(200,114,600,114,'#5086af',1,[4,5]);dot(X(u[0]),Y(u[1]),2*u[2]*Math.tan(40*Math.PI/180),'#4faeff22',blue)}
+ c.setLineDash([5,4]);dot(600,144,70,'#ffffff02',off?orange:mint);c.setLineDash([]);
+ for(const [id,x,y,a] of d.ground[ix]){
+  let s=d.scores[k][ix][2].includes(id)?mint:Math.hypot(x-200,y)<=35?orange:grey;
+  c.save();c.translate(X(x),Y(y));c.rotate(-a);rect(-5,-2.5,10,5,s);rect(1,-2,1.5,4,'#14283c');c.restore()
+ }
+ if(u){let x=X(u[0]),y=Y(u[1])-30;line(x,y,x,Y(u[1]),blue,1,[3,3]);for(let a of [-1,1])for(let b of [-1,1]){line(x,y,x+a*9,y+b*7,blue,3);dot(x+a*9,y+b*7,4,'#112335',blue)}dot(x,y,5,'#fff')}
+ label(23,27,'A   /   ONLINE',mint);label(626,27,off?'B   /   OFFLINE':'B   /   ONLINE',off?orange:mint);
+ label(23,266,'PLAN VIEW',grey,11);label(623,266,d.roi+' m target radius',grey,12);
+ line(300,241,500,241,grey);label(379,234,'200 m');
+ rect(0,288,800,112,'#122334');label(18,308,'UAV ALTITUDE  /  m',grey,11);
+ const tx=t=>53+t*720/d.end,zy=z=>374-z*.95;
+ if(off||k!==0){rect(tx(d.fail),315,tx(d.repair)-tx(d.fail),60,'#ff996c0d');label(581,308,'OUTAGE    '+d.fail+' – '+d.repair+' s',orange,11)}
+ for(let z of [0,25,55]){label(24,zy(z)+4,''+z,grey,11);line(53,zy(z),773,zy(z),'#304357')}
+ for(let a=0;a<=d.end;a+=30)label(tx(a)-7,391,a+'s',grey,10)
+ if(u){let p=d.air[k-2];for(let i=1;i<p.length;i++)line(tx(i*d.dt),zy(p[i-1][2]),tx((i+1)*d.dt),zy(p[i][2]),i<=ix?blue:'#44647c',2);dot(tx(t),zy(u[2]),4,mint)}
+ else label(323,348,'No aerial track',grey);
+ line(tx(t),312,tx(t),378,'#e1fbff',1)
+}
+function select(a){
+ k=a;$('policy').value=k;let s=d.stats[k];
+ $('metric').textContent=s[1].toFixed(1)+'%';$('caption').textContent=s[0]+' · '+s[3].toFixed(1)+'–'+s[4].toFixed(1)+'% across seeds';
+ $('note').textContent=['A perfect stationary camera is the upper reference. No failure occurs in this case.','Without a backup, B receives no observations during the outage.','The drone keeps moving. It sees B on each pass but leaves gaps between visits.','At 25 m, the 21 m footprint radius leaves much of the target area outside the view.','At 55 m, the 46 m footprint radius spans the target area while the drone holds above B.'][k];
+ document.querySelectorAll('.bar').forEach((b,i)=>b.classList.toggle('selected',k===i));draw()
+}
+$('runs').textContent='Outage window · '+d.n+' seeds';
+d.stats.forEach((s,i)=>{$('policy').add(new Option(s[0],i));let b=document.createElement('button');b.className='bar';b.innerHTML='<div class="row">'+s[0]+'<span>'+s[1].toFixed(1)+'%</span></div><div class="line"><i style="width:'+s[1]+'%"></i></div>';b.onclick=()=>select(i);$('bars').append(b)})
+$('policy').onchange=e=>select(+e.target.value);
+$('tick').max=d.ground.length-1;$('tick').oninput=e=>{ix=+e.target.value;draw()};
+const jump=j=>j==='arrival'?(k>=2?d.arrival[k-2]:d.fail):j==='mid'?(d.fail+d.repair)/2:d[j];
+document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ix=Math.round(jump(b.dataset.j)/d.dt)-1;draw()});
+$('intro').textContent='One drone serves two junctions. At '+d.fail+' s, camera B fails for '+(d.repair-d.fail)+' s. Compare routine patrol with a stop above B.';
+$('play').onclick=()=>{playing=!playing;if(ix===d.ground.length-1)ix=0;$('play').textContent=playing?'Pause':'Play';prev=performance.now();if(playing)requestAnimationFrame(step)}
+function step(now){if(!playing)return;acc+=Math.min(200,now-prev)*+$('rate').value/1000;prev=now;if(acc>=d.dt){ix=(ix+Math.floor(acc/d.dt))%d.ground.length;acc%=d.dt;draw()}requestAnimationFrame(step)}
+select(4)
+</script></html>

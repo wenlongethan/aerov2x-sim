@@ -1,0 +1,19 @@
+<configuration>
+  <input>
+    <net-file value="skyguard.net.xml"/>
+    <route-files value="skyguard.rou.xml"/>
+    <additional-files value="skyguard.add.xml"/>
+  </input>
+  <time>
+    <step-length value="0.1"/>
+  </time>
+  <processing>
+    <collision.action value="warn"/>
+    <collision.check-junctions value="false"/>
+    <time-to-teleport value="-1"/>
+  </processing>
+  <report>
+    <no-step-log value="true"/>
+    <no-warnings value="true"/>
+  </report>
+</configuration>

@@ -1,0 +1,6 @@
+<additional>
+  <poly id="building_0" type="building" color="110,110,120" fill="1" layer="-2" shape="12.0,12.0 180.0,12.0 180.0,180.0 12.0,180.0 12.0,12.0"/>
+  <poly id="building_1" type="building" color="110,110,120" fill="1" layer="-2" shape="-180.0,12.0 -12.0,12.0 -12.0,180.0 -180.0,180.0 -180.0,12.0"/>
+  <poly id="building_2" type="building" color="110,110,120" fill="1" layer="-2" shape="-180.0,-180.0 -12.0,-180.0 -12.0,-12.0 -180.0,-12.0 -180.0,-180.0"/>
+  <poly id="building_3" type="building" color="110,110,120" fill="1" layer="-2" shape="12.0,-180.0 180.0,-180.0 180.0,-12.0 12.0,-12.0 12.0,-180.0"/>
+</additional>

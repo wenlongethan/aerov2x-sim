@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aerov2x-sim"
+version = "0.1.0"
+description = "Small SUMO experiments on UAV-assisted V2X perception: conflict warning at an occluded junction and a drone standing in for a failed roadside camera"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "LIANG Wenlong" }]
+requires-python = ">=3.10"
+dependencies = [
+  # The four SUMO packages must have the same version. An unpinned sumo-data breaks SUMO on Linux.
+  "eclipse-sumo==1.29.0",
+  "sumo-data==1.29.0",
+  "traci==1.29.0",
+  "sumolib==1.29.0",
+  "numpy>=1.24",
+  "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["aerov2x*"]
+
+[tool.setuptools.package-data]
+"aerov2x.conflict" = ["scenario/*"]
+"aerov2x.outage" = ["view.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["sumo: starts a real SUMO simulation (deselect with -m 'not sumo')"]

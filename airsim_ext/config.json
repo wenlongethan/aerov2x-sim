@@ -1,0 +1,75 @@
+{
+  "_comment": "Edit this file to match the deployed AirSim (settings.json, map, object names). All lengths in metres unless the key says _cm.",
+  "connection": {
+    "ip": "127.0.0.1",
+    "port": 41451,
+    "rpc_timeout_s": 60
+  },
+  "vehicle_name": "",
+  "camera_name": "bottom_center",
+  "force_camera_pitch_deg": null,
+  "altitudes_m": [
+    25,
+    40,
+    55,
+    80
+  ],
+  "ground_z_ned_m": 0.0,
+  "hover_xy_ned_m": [
+    0.0,
+    0.0
+  ],
+  "flight": {
+    "mode": "fly",
+    "velocity_m_s": 5.0,
+    "settle_time_s": 3.0,
+    "move_timeout_s": 60,
+    "land_at_end": false
+  },
+  "capture": {
+    "frames_per_altitude": 12,
+    "frame_interval_s": 0.5,
+    "save_rgb": true,
+    "save_depth": true,
+    "save_segmentation": true,
+    "depth_image_type": "DepthPlanar"
+  },
+  "detection": {
+    "enabled": true,
+    "image_type": "Scene",
+    "filter_mesh_names": [
+      "Car_*"
+    ],
+    "filter_radius_m": 200
+  },
+  "ground_truth": {
+    "object_regex": [
+      "Car_[0-9]+$",
+      "Car_01_32"
+    ],
+    "max_objects": 300,
+    "occlusion_depth_tolerance_m": 3.0
+  },
+  "analysis": {
+    "roi_radius_m": 35.0,
+    "reference_object_length_m": 4.5,
+    "reference_object_width_m": 1.8,
+    "small_object_area_px": 1024
+  },
+  "cv_model": {
+    "enabled": false,
+    "_comment": "Optional real CV inference hook, see cv_hook.py. Off by default. Requires extra packages you install yourself.",
+    "backend": "none",
+    "weights": "",
+    "confidence_threshold": 0.25,
+    "classes": [
+      "car",
+      "truck",
+      "bus",
+      "motorcycle"
+    ]
+  },
+  "output_dir": "runs",
+  "_scene_note": "AirSimNH: 78 actors named Car_* (70 matched by object_regex; Car_Porch_01 is a porch prop, excluded). Hover above start point (0,0). Recorded run task2_final2: bottom_center 960x540, FOV 90 (Scene, DepthPlanar, Segmentation), 32-channel Lidar1 at 10 Hz, 12 frames per altitude. The hackathon copy of this file said 1280x720, 64 channels and 10 frames; those were not the settings of the recorded run.",
+  "lidar_name": "Lidar1"
+}
